@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light only">
+  <title>إدارة القاص والفروع</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%); color: #333; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 15px; padding-bottom: 50px; }
+    
+    /* شاشة تسجيل الدخول */
+    #loginScreen {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #0f172a; display: flex; justify-content: center; align-items: center; z-index: 9999;
+    }
+    .login-box { background: #fff; padding: 30px; border-radius: 20px; text-align: center; width: 90%; max-width: 350px; }
+    .login-box h2 { color: #0f172a; margin-bottom: 20px; font-size: 22px; font-weight: 900; }
+    .login-box input { width: 100%; padding: 15px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 18px; text-align: center; letter-spacing: 5px; font-weight: 900; outline: none; margin-bottom: 15px; }
+    .login-box input:focus { border-color: #3b82f6; }
+    .login-box button { width: 100%; padding: 15px; background: #3b82f6; color: #fff; border: none; border-radius: 10px; font-size: 18px; font-weight: 700; cursor: pointer; }
+    .login-box p { color: #ef4444; font-weight: 700; margin-top: 10px; font-size: 14px; }
+
+    .header { text-align: center; margin-bottom: 25px; }
+    .header h1 { font-size: 28px; color: #0f172a; font-weight: 900; letter-spacing: -0.5px; }
+    .header p { color: #64748b; font-size: 15px; font-weight: 600; margin-top: 5px; }
+    
+    .card { background: #ffffff; width: 100%; max-width: 500px; border-radius: 20px; padding: 25px 20px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05); margin-bottom: 25px; border: 1px solid #f1f5f9; }
+    
+    .branch-row { margin-bottom: 18px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 15px; }
+    .branch-row:last-of-type { border-bottom: none; margin-bottom: 10px; }
+    .branch-name { font-weight: 900; font-size: 18px; color: #1e293b; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    
+    .input-box { display: flex; flex-direction: column; gap: 6px; }
+    .input-box label { font-size: 13px; font-weight: 700; color: #64748b; text-align: right; }
+    .input-box input { width: 100%; height: 45px; padding: 0 12px; border: 2px solid #e2e8f0; background: #f8fafc; border-radius: 10px; font-size: 17px; font-weight: 700; color: #0f172a; text-align: center; outline: none; transition: 0.2s; }
+    .input-box input:focus { border-color: #3b82f6; background: #fff; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+    
+    /* تأثير للمشاهدة فقط */
+    .viewer-mode .input-box input { background: #f1f5f9; border-color: #e2e8f0; color: #64748b; pointer-events: none; }
+
+    .btn-save { width: 100%; padding: 14px; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: #fff; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 10px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); transition: 0.2s; }
+    .btn-save:active { transform: scale(0.98); }
+    
+    .cash-box { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-radius: 16px; padding: 20px; text-align: center; margin-top: 25px; color: #fff; box-shadow: 0 10px 20px rgba(15, 23, 42, 0.2); position: relative; overflow: hidden; }
+    .cash-box::after { content: "💰"; position: absolute; right: -10px; bottom: -10px; font-size: 80px; opacity: 0.1; }
+    .cash-box h3 { font-size: 16px; margin-bottom: 15px; color: #94a3b8; font-weight: 600; }
+    .cash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .cash-item { background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+    .cash-item span { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 5px; }
+    .cash-item b { font-size: 22px; color: #10b981; font-weight: 900; direction: ltr; display: inline-block; }
+    
+    .action-section { margin-top: 10px; }
+    .action-section h3 { color: #ef4444; font-size: 18px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+    .type-select { display: flex; background: #f1f5f9; border-radius: 12px; padding: 5px; margin-bottom: 20px; }
+    .type-select label { flex: 1; text-align: center; padding: 10px; font-weight: 700; cursor: pointer; border-radius: 8px; transition: 0.3s; color: #64748b; }
+    .type-select input[type="radio"] { display: none; }
+    .type-select input[type="radio"]:checked + label { background: #fff; color: #ef4444; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .note-input { width: 100%; padding: 14px; border: 2px solid #e2e8f0; background: #f8fafc; border-radius: 10px; font-size: 15px; margin-top: 12px; outline: none; font-family: 'Cairo'; transition: 0.2s; }
+    .note-input:focus { border-color: #ef4444; background: #fff; }
+    .btn-danger { width: 100%; padding: 14px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: #fff; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 15px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3); transition: 0.2s; }
+    .btn-danger:active { transform: scale(0.98); }
+    
+    .status { text-align: center; margin-top: 20px; font-weight: 700; font-size: 15px; min-height: 22px; }
+    .status.ok { color: #10b981; }
+    .status.err { color: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="loginScreen">
+    <div class="login-box">
+      <h2>🔒 تسجيل الدخول</h2>
+      <input type="password" id="passwordInput" placeholder="أدخل الرمز السري">
+      <button id="loginBtn">دخول</button>
+      <p id="loginError"></p>
+    </div>
+  </div>
+
+  <div class="header">
+    <h1>إدارة القاص والفروع</h1>
+    <p id="roleDisplay" style="display:none; color:#10b981; font-weight: 900;">👁️ أنت في وضع المشاهدة فقط</p>
+  </div>
+
+  <div class="card">
+    <div class="branch-row">
+      <div class="branch-name">🏪 علوة</div>
+      <div class="inputs-grid">
+        <div class="input-box"><label>دينار عراقي</label><input type="number" id="alawah_iqd" value="0" min="0"></div>
+        <div class="input-box"><label>دولار أمريكي</label><input type="number" id="alawah_usd" value="0" min="0"></div>
+      </div>
+    </div>
+    <div class="branch-row">
+      <div class="branch-name">🏪 شعبانيك</div>
+      <div class="inputs-grid">
+        <div class="input-box"><label>دينار عراقي</label><input type="number" id="shabanik_iqd" value="0" min="0"></div>
+        <div class="input-box"><label>دولار أمريكي</label><input type="number" id="shabanik_usd" value="0" min="0"></div>
+      </div>
+    </div>
+    <div class="branch-row">
+      <div class="branch-name">🏪 دهوك</div>
+      <div class="inputs-grid">
+        <div class="input-box"><label>دينار عراقي</label><input type="number" id="duhok_iqd" value="0" min="0"></div>
+        <div class="input-box"><label>دولار أمريكي</label><input type="number" id="duhok_usd" value="0" min="0"></div>
+      </div>
+    </div>
+    <div class="branch-row">
+      <div class="branch-name">🏪 شقا</div>
+      <div class="inputs-grid">
+        <div class="input-box"><label>دينار عراقي</label><input type="number" id="shaqa_iqd" value="0" min="0"></div>
+        <div class="input-box"><label>دولار أمريكي</label><input type="number" id="shaqa_usd" value="0" min="0"></div>
+      </div>
+    </div>
+    
+    <!-- زر الحفظ يختفي للمشاهد -->
+    <button class="btn-save editor-only" id="saveBtn">💾 حفظ دخل اليوم</button>
+    
+    <div class="cash-box">
+      <h3>رصيد القاص الحالي</h3>
+      <div class="cash-grid">
+        <div class="cash-item"><span>دينار</span><b id="total_iqd">0</b></div>
+        <div class="cash-item"><span>دولار</span><b id="total_usd">0</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- قسم العمليات يختفي للمشاهد -->
+  <div class="card editor-only">
+    <div class="action-section">
+      <h3>📤 سحب أو حوالة</h3>
+      <div class="type-select">
+        <input type="radio" name="actionType" id="type_withdraw" value="سحب" checked>
+        <label for="type_withdraw">سحب (علف/شخصي)</label>
+        <input type="radio" name="actionType" id="type_transfer" value="حوالة">
+        <label for="type_transfer">حوالة</label>
+      </div>
+      <div class="inputs-grid">
+        <div class="input-box"><label>المبلغ (دينار)</label><input type="number" id="action_iqd" value="0" min="0"></div>
+        <div class="input-box"><label>المبلغ (دولار)</label><input type="number" id="action_usd" value="0" min="0"></div>
+      </div>
+      <input type="text" id="action_note" class="note-input" placeholder="اكتب الملاحظة (اسم الشخص، علف، شخصي...)">
+      <button class="btn-danger" id="actionBtn">تنفيذ العملية</button>
+    </div>
+  </div>
+
+  <p class="status" id="status"></p>
+
+  <script>
+    // ⚠️ هنا تحط رابط الـ Worker مالتك اللي نسخته من كلاودفلير
+    const API_URL = "YOUR_WORKER_URL"; 
+    
+    const statusEl = document.getElementById("status");
+    let currentPassword = ""; 
+
+    // --- 1. تسجيل الدخول ---
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const pass = document.getElementById("passwordInput").value;
+      if(!pass) return;
+      
+      const btn = document.getElementById("loginBtn");
+      btn.textContent = "جاري التحقق...";
+      
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "login", password: pass })
+        });
+        const data = await res.json();
+        
+        if (data.ok) {
+          currentPassword = pass;
+          document.getElementById("loginScreen").style.display = "none"; 
+          
+          if (data.role === "viewer") {
+            document.body.classList.add("viewer-mode");
+            document.getElementById("roleDisplay").style.display = "block";
+            document.querySelectorAll(".editor-only").forEach(el => el.style.display = "none");
+          }
+          
+          loadTotals(); 
+        } else {
+          document.getElementById("loginError").textContent = data.error;
+          btn.textContent = "دخول";
+        }
+      } catch (e) {
+        document.getElementById("loginError").textContent = "مشكلة اتصال بالسيرفر";
+        btn.textContent = "دخول";
+      }
+    });
+
+    document.getElementById("passwordInput").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") document.getElementById("loginBtn").click();
+    });
+
+    // --- 2. باقي الكود ---
+    document.querySelectorAll('input[type="number"]').forEach(input => {
+      input.addEventListener('focus', function() { if (this.value === '0') this.value = ''; });
+      input.addEventListener('blur', function() { if (this.value === '') this.value = '0'; });
+    });
+
+    function renderTotals(totals) {
+      if(!totals) return;
+      document.getElementById("total_iqd").textContent = (totals.cash_iqd || 0).toLocaleString('en-US');
+      document.getElementById("total_usd").textContent = (totals.cash_usd || 0).toLocaleString('en-US');
+    }
+
+    async function loadTotals() {
+      try {
+        const res = await fetch(`${API_URL}?action=load`);
+        const data = await res.json();
+        if (data.ok) renderTotals(data.totals);
+      } catch (e) { console.log("Error loading"); }
+    }
+
+    async function sendData(payload) {
+      payload.password = currentPassword; // نرسل الباسورد للسيرفر للتأكيد
+      statusEl.textContent = "جاري الإرسال...";
+      statusEl.className = "status";
+      try {
+        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.tg_debug && !data.tg_debug.ok) alert("⚠️ تم الحفظ بس تليكرام رفض: " + data.tg_debug.description);
+        if (!data.ok) throw new Error(data.error || "حدث خطأ");
+        if(data.totals) renderTotals(data.totals);
+        return data;
+      } catch (e) {
+        statusEl.textContent = "❌ " + e.message;
+        statusEl.className = "status err";
+        throw e;
+      }
+    }
+
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+      const getVal = (id) => Number(document.getElementById(id).value) || 0;
+      const payload = {
+        action: "save_daily",
+        alawah_iqd: getVal("alawah_iqd"), alawah_usd: getVal("alawah_usd"),
+        shabanik_iqd: getVal("shabanik_iqd"), shabanik_usd: getVal("shabanik_usd"),
+        duhok_iqd: getVal("duhok_iqd"), duhok_usd: getVal("duhok_usd"),
+        shaqa_iqd: getVal("shaqa_iqd"), shaqa_usd: getVal("shaqa_usd")
+      };
+      try {
+        await sendData(payload);
+        statusEl.textContent = "✅ تم حفظ دخل اليوم بنجاح";
+        statusEl.className = "status ok";
+        document.querySelectorAll('.inputs-grid input').forEach(input => input.value = 0);
+      } catch (e) {}
+    });
+
+    document.getElementById("actionBtn").addEventListener("click", async () => {
+      const getVal = (id) => Number(document.getElementById(id).value) || 0;
+      const type = document.querySelector('input[name="actionType"]:checked').value;
+      const note = document.getElementById("action_note").value;
+      const amt_iqd = getVal("action_iqd");
+      const amt_usd = getVal("action_usd");
+
+      if (amt_iqd === 0 && amt_usd === 0) {
+        statusEl.textContent = "⚠️ اكتب مبلغ للسحب أو الحوالة";
+        statusEl.className = "status err";
+        return;
+      }
+      if (!confirm(`تنفيذ (${type}) بمبلغ ${amt_iqd.toLocaleString('en-US')} دينار و ${amt_usd.toLocaleString('en-US')} دولار؟`)) return;
+
+      const payload = {
+        action: "withdraw_or_transfer",
+        type: type, amount_iqd: amt_iqd, amount_usd: amt_usd, note: note
+      };
+      try {
+        await sendData(payload);
+        statusEl.textContent = `✅ تم تنفيذ ${type} بنجاح`;
+        statusEl.className = "status ok";
+        document.getElementById("action_iqd").value = 0;
+        document.getElementById("action_usd").value = 0;
+        document.getElementById("action_note").value = "";
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
